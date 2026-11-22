@@ -481,7 +481,7 @@ export async function getAssetDashboardData(
   const recentActivity = recentHistory.map((row) => {
     const trackId = row.assetSeq
       ? formatRecordId("ASSET", row.assetSeq)
-      : `AST-${row.id.slice(0, 4)}`;
+      : `RP-${row.id.slice(0, 4)}`;
 
     const actionLabel = formatActionLabel(row.action);
     const description = formatActivityDescription(

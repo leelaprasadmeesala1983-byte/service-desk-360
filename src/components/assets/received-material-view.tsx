@@ -13,7 +13,10 @@ import {
   updateAsset,
 } from "@/lib/actions/assets";
 import { createSendToVendor } from "@/lib/actions/send-to-vendor";
-import { printReceivedMaterial } from "@/lib/utils/print-received-material";
+import {
+  printReceivedMaterial,
+  printReceivedMaterials,
+} from "@/lib/utils/print-received-material";
 import type { AssetFormValues } from "@/lib/validations/assets";
 import type { SendToVendorFormValues } from "@/lib/validations/send-to-vendor";
 import type { AssetListResponse, ReceivedItemRow } from "@/types/assets";
@@ -216,6 +219,18 @@ export function ReceivedMaterialView({
     });
   }, []);
 
+  const handlePrintSelected = useCallback((items: ReceivedItemRow[]) => {
+    if (items.length === 0) {
+      toast.warning("Please select at least one item to print.");
+      return;
+    }
+    printReceivedMaterials(items, () => {
+      toast.error(
+        "Please allow pop-ups for ServiceDesk 360 to print the received material.",
+      );
+    });
+  }, []);
+
   const editInitialData = editItem
     ? {
         id: editItem.assetId,
@@ -321,6 +336,7 @@ export function ReceivedMaterialView({
         selectedItems={selectedItems}
         onSelectionChange={setSelectedItems}
         onCreateDispatch={handleTriggerDispatch}
+        onPrintSelected={handlePrintSelected}
         isSearch={Boolean(debouncedSearch)}
         searchQuery={debouncedSearch}
         onResetSearch={() => setSearch("")}

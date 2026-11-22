@@ -6,6 +6,7 @@ import {
   serial,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -30,7 +31,7 @@ const asset = pgTable(
   "asset",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    // Numeric half of the display id (AST-1001); see formatRecordId.
+    // Numeric half of the display id (RP-1001); see formatRecordId.
     seq: serial("seq").notNull(),
 
     name: text("name").notNull(),
@@ -52,6 +53,8 @@ const asset = pgTable(
       .notNull(),
   },
   (table) => [
+    // Guarantees every RP-XXXX display id maps to exactly one record.
+    uniqueIndex("asset_seq_unique_idx").on(table.seq),
     index("asset_status_idx").on(table.status),
     index("asset_repair_status_idx").on(table.repairStatus),
     index("asset_customer_name_idx").on(table.customerName),

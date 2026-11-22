@@ -36,6 +36,7 @@ type ReceivedMaterialTableProps = {
   selectedItems: ReceivedItemRow[];
   onSelectionChange: (items: ReceivedItemRow[]) => void;
   onCreateDispatch: (items: ReceivedItemRow[]) => void;
+  onPrintSelected?: (items: ReceivedItemRow[]) => void;
   isSearch?: boolean;
   searchQuery?: string;
   onResetSearch?: () => void;
@@ -77,6 +78,7 @@ export function ReceivedMaterialTable({
   selectedItems,
   onSelectionChange,
   onCreateDispatch,
+  onPrintSelected,
   isSearch = false,
   searchQuery = "",
   onResetSearch,
@@ -215,6 +217,17 @@ export function ReceivedMaterialTable({
               className="h-8.5 text-xs cursor-pointer"
             >
               Clear Selection
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onPrintSelected?.(selectedItems)}
+              title={`Print ${selectedItems.length} selected item(s)`}
+              className="h-8.5 gap-2 text-xs font-semibold cursor-pointer"
+            >
+              <Printer className="size-3.5" />
+              <span>Print ({selectedItems.length})</span>
             </Button>
             <Button
               type="button"

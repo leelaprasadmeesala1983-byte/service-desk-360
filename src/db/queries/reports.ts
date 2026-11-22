@@ -609,7 +609,7 @@ export async function getVendorReport(
             receivedItemId: p.id || `item-${idx}`,
             trackId: d.assetSeq
               ? formatRecordId("ASSET", d.assetSeq)
-              : `AST-${d.seq + 1000}`,
+              : formatRecordId("ASSET", d.seq),
             productName: p.productType || d.assetName || "Product",
             serialNumber: p.serialNumber || "—",
             brandName: p.brandName,
@@ -671,7 +671,7 @@ export async function getVendorReport(
           item.trackId ||
           (d.assetSeq
             ? formatRecordId("ASSET", d.assetSeq)
-            : `AST-${d.seq + 1000}`),
+            : formatRecordId("ASSET", d.seq)),
         customer: item.customerName || d.assetCustomerName || "—",
         product: productDisplay || item.productName,
         serialNumber: item.serialNumber || "—",

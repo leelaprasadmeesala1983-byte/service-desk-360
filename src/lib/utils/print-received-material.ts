@@ -209,6 +209,121 @@ export function generateReceivedMaterialHtml(item: ReceivedItemRow): string {
 }
 
 /**
+ * Renders one page listing every selected item that belongs to one customer.
+ */
+function renderReceivedListBody(group: ReceivedMaterialPrintData[]): string {
+  const first = group[0];
+  const trackIds = Array.from(new Set(group.map((d) => d.trackId)));
+  const totalQty = group.reduce((sum, d) => sum + d.quantity, 0);
+
+  const rows = group
+    .map(
+      (d, idx) => `
+      <tr>
+        <td class="center">${idx + 1}</td>
+        <td class="mono bold" style="color: #2563eb;">${escapeHtml(d.trackId)}</td>
+        <td class="bold">${escapeHtml(d.productName)}</td>
+        <td>${escapeHtml(d.productModel)}</td>
+        <td class="mono bold">${escapeHtml(d.serialNumber)}</td>
+        <td class="center bold">${escapeHtml(d.quantity)}</td>
+        <td>${escapeHtml(d.receivedDate)}</td>
+        <td>${escapeHtml(d.accessories)}</td>
+        <td>${escapeHtml(d.complaintRemarks)}</td>
+      </tr>`,
+    )
+    .join("");
+
+  return `
+    ${renderDocHeader({
+      title: "RECEIVED MATERIAL DETAILS",
+      refId: trackIds.join(", "),
+      date: `Generated: ${first.generatedDate}`,
+    })}
+    <div class="cards">
+      ${renderInfoCard("Customer Information", [
+        `Name: ${first.customerName}`,
+        first.customerNumber !== "—" ? `Contact: ${first.customerNumber}` : "",
+        first.location !== "—" ? `Location: ${first.location}` : "",
+      ])}
+      ${renderInfoCard("Receipt Summary", [
+        `Track ID(s): ${trackIds.join(", ")}`,
+        `Total Items: ${group.length} · Total Quantity: ${totalQty}`,
+      ])}
+    </div>
+    <table class="doc-table">
+      <thead>
+        <tr>
+          <th class="center" style="width: 4%;">#</th>
+          <th style="width: 11%;">Track ID</th>
+          <th style="width: 13%;">Product</th>
+          <th style="width: 13%;">Model</th>
+          <th style="width: 13%;">Serial No</th>
+          <th class="center" style="width: 5%;">Qty</th>
+          <th style="width: 11%;">Received</th>
+          <th style="width: 13%;">Accessories</th>
+          <th style="width: 17%;">Complaint / Remarks</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="doc-totals">Total Quantity: ${totalQty} &nbsp;|&nbsp; Total Items: ${group.length}</div>
+    ${renderSignatures(["Received By", "Verified By", "Authorized Signature"])}
+    <div class="doc-footer" style="margin-top: 36px; border-top: 1px dashed #cbd5e1; padding-top: 10px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; color: #64748b; font-size: 10px;">
+        <span>ServiceDesk 360 • Asset Management</span>
+        <span>Printed: ${escapeHtml(first.printedDateTime)}</span>
+      </div>
+    </div>`;
+}
+
+/**
+ * Generates one document for several selected items. Items from the same
+ * customer share one page/table; each different customer gets its own page.
+ */
+export function generateReceivedMaterialListHtml(
+  items: ReceivedItemRow[],
+): string {
+  const groups = new Map<string, ReceivedMaterialPrintData[]>();
+  for (const item of items) {
+    const data = normalizeReceivedMaterialData(item);
+    const key = `${data.customerName}|${data.customerNumber}`
+      .trim()
+      .toLowerCase();
+    const group = groups.get(key);
+    if (group) group.push(data);
+    else groups.set(key, [data]);
+  }
+
+  const pages = Array.from(groups.values());
+  const body = pages
+    .map(
+      (group, i) =>
+        `<section${i > 0 ? ' class="received-page"' : ""}>${renderReceivedListBody(group)}</section>`,
+    )
+    .join("");
+
+  return buildPrintDocument({
+    title:
+      items.length === 1
+        ? `Received Material - ${pages[0][0].trackId}`
+        : `Received Materials (${items.length})`,
+    body,
+    extraCss:
+      ".received-page { break-before: page; page-break-before: always; margin-top: 40px; } @media print { .received-page { margin-top: 0; } }",
+  });
+}
+
+/**
+ * Prints several selected Received Material items together.
+ */
+export function printReceivedMaterials(
+  items: ReceivedItemRow[],
+  onPopupBlocked?: () => void,
+): void {
+  openPrintWindow(generateReceivedMaterialListHtml(items), onPopupBlocked);
+}
+
+/**
  * Triggers the browser print dialog for the selected Received Material record
  * in an isolated, professional print window.
  */

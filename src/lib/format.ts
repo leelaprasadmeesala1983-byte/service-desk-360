@@ -3,7 +3,7 @@ const RECORD_ID_PREFIXES = {
   INSTALLATION: "INS",
   PROJECT: "PRJ",
   CSH: "CSH",
-  ASSET: "AST",
+  ASSET: "RP",
   STV: "DSP",
   REP: "REP",
 } as const;

@@ -61,7 +61,7 @@ export interface ReceivedItemRow {
   id: string; // unique item row key: `${assetId}_${productId || productIndex}`
   assetId: string;
   assetSeq: number;
-  trackId: string; // e.g. AST-1001 or REP-...
+  trackId: string; // e.g. RP-1001 or REP-...
   customerName: string;
   customerNumber: string;
   location: string;

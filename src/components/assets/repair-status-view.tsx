@@ -204,7 +204,7 @@ export function RepairStatusView({ initialDispatches }: RepairStatusViewProps) {
                 ) : (
                   data.map((item, index) => {
                     const sNo = (safePage - 1) * limit + index + 1;
-                    // The asset id (AST-) is fixed at creation; the REP seq is not.
+                    // The asset id (RP-) is fixed at creation; the REP seq is not.
                     const repairId = item.assetSeq
                       ? formatRecordId("ASSET", item.assetSeq)
                       : item.seq

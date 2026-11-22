@@ -299,7 +299,7 @@ export function SendToVendorFormDialog({
             receivedMaterialId: it.assetId || it.receivedMaterialId,
             receivedItemId: it.productId || it.receivedItemId,
             trackId:
-              it.trackId || (it.assetSeq ? `AST-${it.assetSeq + 1000}` : "—"),
+              it.trackId || (it.assetSeq ? formatRecordId("ASSET", it.assetSeq) : "—"),
             productId: it.productId || it.receivedItemId,
             productName: it.productType || it.productName || "Product",
             serialNumber: it.serialNumber || "—",
@@ -471,24 +471,12 @@ export function SendToVendorFormDialog({
       return;
     }
 
+    // No. of Packages is optional; a blank or zero value is saved as 1.
     const rawPkg = values.noOfPackages ?? values.numberOfPackages;
-    const parsedPackages =
+    const numericPkg =
       typeof rawPkg === "number" ? rawPkg : Number.parseInt(String(rawPkg), 10);
-
-    if (
-      rawPkg === undefined ||
-      rawPkg === null ||
-      (rawPkg as unknown) === "" ||
-      Number.isNaN(parsedPackages) ||
-      parsedPackages < 1
-    ) {
-      form.setError("numberOfPackages", {
-        type: "manual",
-        message:
-          "No. of Packages is required and must be a positive whole number.",
-      });
-      return;
-    }
+    const parsedPackages =
+      Number.isNaN(numericPkg) || numericPkg < 1 ? 1 : numericPkg;
 
     setIsSubmitting(true);
     try {
@@ -912,7 +900,8 @@ export function SendToVendorFormDialog({
                 {/* 7. Courier Name */}
                 <div className="space-y-1.5 w-full min-w-0">
                   <Label htmlFor="courier-select">
-                    Courier <span className="text-destructive">*</span>
+                    Courier{" "}
+                    <span className="text-muted-foreground text-xs">(Optional)</span>
                   </Label>
                   <Select
                     value={selectedCourier}
@@ -965,7 +954,8 @@ export function SendToVendorFormDialog({
                 {/* 8. Docket / AWB Number */}
                 <div className="space-y-1.5 w-full min-w-0">
                   <Label htmlFor="docket-awb">
-                    Docket Number <span className="text-destructive">*</span>
+                    Docket Number{" "}
+                    <span className="text-muted-foreground text-xs">(Optional)</span>
                   </Label>
                   <Input
                     id="docket-awb"
@@ -987,7 +977,8 @@ export function SendToVendorFormDialog({
                 {/* 9. Booking Date */}
                 <div className="space-y-1.5 w-full min-w-0">
                   <Label htmlFor="booking-date">
-                    Booking Date <span className="text-destructive">*</span>
+                    Booking Date{" "}
+                    <span className="text-muted-foreground text-xs">(Optional)</span>
                   </Label>
                   <Input
                     id="booking-date"
@@ -1009,7 +1000,8 @@ export function SendToVendorFormDialog({
                 {/* 10. No. of Packages */}
                 <div className="space-y-1.5 w-full min-w-0">
                   <Label htmlFor="number-of-packages">
-                    No. of Packages <span className="text-destructive">*</span>
+                    No. of Packages{" "}
+                    <span className="text-muted-foreground text-xs">(Optional)</span>
                   </Label>
                   <Input
                     id="number-of-packages"

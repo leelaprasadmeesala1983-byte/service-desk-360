@@ -184,7 +184,7 @@ export function ItemReportView({ initialTrackId = "" }: ItemReportViewProps) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="e.g. AST-1001 or REP-2026-00019 or Serial Number..."
+              placeholder="e.g. RP-1001 or REP-2026-00019 or Serial Number..."
               className="h-10 pl-9 pr-8 text-sm"
             />
             {searchQuery && (
@@ -229,7 +229,7 @@ export function ItemReportView({ initialTrackId = "" }: ItemReportViewProps) {
           <AlertCircle className="size-8 mx-auto text-destructive" />
           <p className="text-sm font-semibold">{error}</p>
           <p className="text-xs text-muted-foreground">
-            Please verify the Track ID (e.g. AST-1001) or serial number and try
+            Please verify the Track ID (e.g. RP-1001) or serial number and try
             again.
           </p>
         </div>
@@ -240,7 +240,7 @@ export function ItemReportView({ initialTrackId = "" }: ItemReportViewProps) {
             {hasSearched ? "No Material Found" : "Track ID Search"}
           </p>
           <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-            Enter a Track ID (e.g. AST-1001) or Serial Number above and click
+            Enter a Track ID (e.g. RP-1001) or Serial Number above and click
             Search to view complete lifecycle journey.
           </p>
         </div>

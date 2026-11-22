@@ -63,39 +63,38 @@ export const sendToVendorFormSchema = z.object({
     .optional()
     .or(z.literal("")),
 
+  // Courier / dispatch details are optional. Blank values are stored as
+  // "" (courier, docket), today (booking date) and 1 (packages).
   courierName: z
-    .string({ required_error: "Courier Name is required." })
+    .string()
     .trim()
-    .min(1, "Courier Name is required.")
     .max(150, "Courier Name must be less than 150 characters."),
 
   docketAwbNumber: z
-    .string({ required_error: "Docket / AWB Number is required." })
+    .string()
     .trim()
-    .min(1, "Docket / AWB Number is required.")
     .max(100, "Docket / AWB Number must be less than 100 characters."),
 
   bookingDate: z
     .union([z.date(), z.string()])
-    .refine((val) => Boolean(val) && !Number.isNaN(new Date(val).getTime()), {
-      message: "Booking Date is required.",
+    .refine((val) => !val || !Number.isNaN(new Date(val).getTime()), {
+      message: "Please enter a valid Booking Date.",
     }),
 
+  // "" coerces to 0, meaning "not given"; the server stores it as 1.
   numberOfPackages: z.coerce
     .number({
-      required_error: "No. of Packages is required.",
       invalid_type_error: "Please enter a valid number of packages.",
     })
     .int("Please enter a valid whole number of packages.")
-    .min(1, "Number of packages must be at least 1."),
+    .min(0, "Number of packages cannot be negative."),
 
   noOfPackages: z.coerce
     .number({
-      required_error: "No. of Packages is required.",
       invalid_type_error: "Please enter a valid number of packages.",
     })
     .int("Please enter a valid whole number of packages.")
-    .min(1, "Number of packages must be at least 1.")
+    .min(0, "Number of packages cannot be negative.")
     .optional(),
 
   dispatchRemarks: z

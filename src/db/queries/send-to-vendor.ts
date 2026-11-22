@@ -340,7 +340,18 @@ export async function createSendToVendorRecord(
   input: CreateSendToVendorInput,
   createdById?: string,
 ): Promise<SendToVendor> {
-  const bookingDate = new Date(input.bookingDate);
+  // Courier / dispatch details are optional on the form.
+  const courierName = (input.courierName ?? "").trim();
+  const docketAwbNumber = (input.docketAwbNumber ?? "").trim();
+  const parsedBookingDate = input.bookingDate
+    ? new Date(input.bookingDate)
+    : new Date();
+  const bookingDate = Number.isNaN(parsedBookingDate.getTime())
+    ? new Date()
+    : parsedBookingDate;
+  const dispatchNote = `Dispatched to vendor ${input.vendorName.trim()}${
+    courierName ? ` via ${courierName}` : ""
+  }${docketAwbNumber ? ` (AWB: ${docketAwbNumber})` : ""}`;
   const items = Array.isArray(input.items) ? input.items : [];
   const primaryAssetId = input.assetId || items[0]?.receivedMaterialId || null;
 
@@ -395,8 +406,8 @@ export async function createSendToVendorRecord(
             reasonForRepair: input.reasonForRepair.trim(),
             remarks: input.remarks ? input.remarks.trim() : "",
             repairStatus: "DISPATCHED",
-            courierName: input.courierName.trim(),
-            docketAwbNumber: input.docketAwbNumber.trim(),
+            courierName,
+            docketAwbNumber,
             bookingDate,
             numberOfPackages: Math.max(
               1,
@@ -454,14 +465,14 @@ export async function createSendToVendorRecord(
               previousRepairStatus: existingAsset.repairStatus,
               newRepairStatus: "UNDER_REPAIR",
               action: "SENT_TO_VENDOR",
-              remarks: `Dispatched to vendor ${input.vendorName.trim()} via ${input.courierName.trim()} (AWB: ${input.docketAwbNumber.trim()})`,
+              remarks: dispatchNote,
               performedById: createdById ?? null,
               performedAt: bookingDate,
               relatedVendorDispatchId: created.id,
               metadata: {
                 vendorName: input.vendorName,
-                courierName: input.courierName,
-                docketAwbNumber: input.docketAwbNumber,
+                courierName,
+                docketAwbNumber,
                 reasonForRepair: input.reasonForRepair,
                 trackId: item.trackId,
                 productName: item.productName,
@@ -484,8 +495,8 @@ export async function createSendToVendorRecord(
           reasonForRepair: input.reasonForRepair.trim(),
           remarks: input.remarks ? input.remarks.trim() : "",
           repairStatus: "DISPATCHED",
-          courierName: input.courierName.trim(),
-          docketAwbNumber: input.docketAwbNumber.trim(),
+          courierName,
+          docketAwbNumber,
           bookingDate,
           numberOfPackages: Math.max(
             1,
@@ -553,14 +564,14 @@ export async function createSendToVendorRecord(
             previousRepairStatus: existingAsset.repairStatus,
             newRepairStatus: "UNDER_REPAIR",
             action: "SENT_TO_VENDOR",
-            remarks: `Dispatched to vendor ${input.vendorName.trim()} via ${input.courierName.trim()} (AWB: ${input.docketAwbNumber.trim()})`,
+            remarks: dispatchNote,
             performedById: createdById ?? null,
             performedAt: bookingDate,
             relatedVendorDispatchId: created.id,
             metadata: {
               vendorName: input.vendorName,
-              courierName: input.courierName,
-              docketAwbNumber: input.docketAwbNumber,
+              courierName,
+              docketAwbNumber,
               reasonForRepair: input.reasonForRepair,
               itemsCount: items.length,
             },
@@ -619,7 +630,8 @@ export async function updateSendToVendorRecord(
     valuesToUpdate.courierName = input.courierName.trim();
   if (input.docketAwbNumber !== undefined)
     valuesToUpdate.docketAwbNumber = input.docketAwbNumber.trim();
-  if (input.bookingDate !== undefined)
+  // A cleared booking date keeps the stored one.
+  if (input.bookingDate)
     valuesToUpdate.bookingDate = new Date(input.bookingDate);
   const rawPackages = input.noOfPackages ?? input.numberOfPackages;
   if (rawPackages !== undefined)
