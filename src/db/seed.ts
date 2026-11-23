@@ -4,7 +4,9 @@
  * Run with:  npm run db:seed
  * Override the admin with SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD / SEED_ADMIN_PHONE.
  */
+
 import { eq } from "drizzle-orm";
+import { v4 as uuidv4 } from "uuid";
 
 import { db } from "@/db";
 import { user } from "@/db/schema/auth";
@@ -37,7 +39,7 @@ async function seedAdmin() {
   }
 
   const ctx = await auth.$context;
-  const id = crypto.randomUUID();
+  const id = uuidv4();
 
   await db.insert(user).values({
     id,

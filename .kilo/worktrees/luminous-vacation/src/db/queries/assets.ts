@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from "uuid";
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { asset } from "@/db/schema/asset";
@@ -266,7 +267,7 @@ export async function createAssetRecord(
     let firstCreated: Asset | null = null;
 
     for (const p of products) {
-      const productId = p.id || crypto.randomUUID();
+      const productId = p.id || uuidv4();
       const productObj: AssetProduct = {
         ...p,
         id: productId,
@@ -353,7 +354,7 @@ export async function updateAssetRecord(
         const existingProducts = (existing?.products as AssetProduct[]) || [];
         const updatedIncoming = (input.products || []).map((p) => ({
           ...p,
-          id: p.id || crypto.randomUUID(),
+          id: p.id || uuidv4(),
           status: p.status || "Received",
         }));
 
@@ -414,7 +415,7 @@ export async function updateAssetRecord(
       } else {
         valuesToUpdate.products = (input.products || []).map((p) => ({
           ...p,
-          id: p.id || crypto.randomUUID(),
+          id: p.id || uuidv4(),
           status: p.status || "Received",
         }));
       }

@@ -1,5 +1,6 @@
 "use client";
 
+import { v4 as uuidv4 } from "uuid";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Plus, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -35,7 +36,7 @@ const defaultValues: AssetFormValues = {
   status: "Received",
   products: [
     {
-      id: crypto.randomUUID(),
+      id: uuidv4(),
       productType: "Camera",
       otherProductType: "",
       brandName: "",
@@ -93,7 +94,7 @@ export function AssetFormDialog({
           products:
             initialData.products && initialData.products.length > 0
               ? initialData.products.map((p) => ({
-                  id: p.id || crypto.randomUUID(),
+                  id: p.id || uuidv4(),
                   productType: (p.productType as ProductType) || "Camera",
                   otherProductType: p.otherProductType || "",
                   brandName: p.brandName || "",
@@ -106,7 +107,7 @@ export function AssetFormDialog({
                 }))
               : [
                   {
-                    id: crypto.randomUUID(),
+                    id: uuidv4(),
                     productType: "Camera",
                     otherProductType: "",
                     brandName: "",
@@ -127,7 +128,7 @@ export function AssetFormDialog({
           status: "Received",
           products: [
             {
-              id: crypto.randomUUID(),
+              id: uuidv4(),
               productType: "Camera",
               otherProductType: "",
               brandName: "",
@@ -146,7 +147,7 @@ export function AssetFormDialog({
 
   const handleAddProduct = () => {
     append({
-      id: crypto.randomUUID(),
+      id: uuidv4(),
       productType: "Camera",
       otherProductType: "",
       brandName: "",

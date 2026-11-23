@@ -5,6 +5,7 @@ import { Loader2, Plus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { type SubmitHandler, useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { v4 as uuidv4 } from "uuid";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -12,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DEFAULT_ASSET_PRODUCT } from "@/lib/constants/assets";
 import { cn } from "@/lib/utils";
-import { generateUUID } from "@/lib/utils/uuid";
+
 import {
   type AssetFormValues,
   assetFormSchema,
@@ -36,7 +37,7 @@ const defaultValues: AssetFormValues = {
   status: "Received",
   products: [
     {
-      id: generateUUID(),
+      id: uuidv4(),
       productType: "Camera",
       otherProductType: "",
       brandName: "",
@@ -94,7 +95,7 @@ export function AssetFormDialog({
           products:
             initialData.products && initialData.products.length > 0
               ? initialData.products.map((p) => ({
-                  id: p.id || generateUUID(),
+                  id: p.id || uuidv4(),
                   productType: (p.productType as ProductType) || "Camera",
                   otherProductType: p.otherProductType || "",
                   brandName: p.brandName || "",
@@ -107,7 +108,7 @@ export function AssetFormDialog({
                 }))
               : [
                   {
-                    id: generateUUID(),
+                    id: uuidv4(),
                     productType: "Camera",
                     otherProductType: "",
                     brandName: "",
@@ -128,7 +129,7 @@ export function AssetFormDialog({
           status: "Received",
           products: [
             {
-              id: generateUUID(),
+              id: uuidv4(),
               productType: "Camera",
               otherProductType: "",
               brandName: "",
@@ -147,7 +148,7 @@ export function AssetFormDialog({
 
   const handleAddProduct = () => {
     append({
-      id: generateUUID(),
+      id: uuidv4(),
       productType: "Camera",
       otherProductType: "",
       brandName: "",

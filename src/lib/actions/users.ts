@@ -2,6 +2,7 @@
 
 import { and, count, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { v4 as uuidv4 } from "uuid";
 
 import { db } from "@/db";
 import { ensureDepartment } from "@/db/queries/departments";
@@ -62,7 +63,7 @@ async function createUser(input: unknown): Promise<ActionResult> {
 
   await ensureDepartment(data.department);
 
-  const id = crypto.randomUUID();
+  const id = uuidv4();
   await db.insert(user).values({
     id,
     name: fullName(data.firstName, data.lastName),
