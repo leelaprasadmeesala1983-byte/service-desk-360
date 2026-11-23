@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DEFAULT_ASSET_PRODUCT } from "@/lib/constants/assets";
 import { cn } from "@/lib/utils";
+import { generateUUID } from "@/lib/utils/uuid";
 import {
   type AssetFormValues,
   assetFormSchema,
@@ -35,7 +36,7 @@ const defaultValues: AssetFormValues = {
   status: "Received",
   products: [
     {
-      id: crypto.randomUUID(),
+      id: generateUUID(),
       productType: "Camera",
       otherProductType: "",
       brandName: "",
@@ -93,7 +94,7 @@ export function AssetFormDialog({
           products:
             initialData.products && initialData.products.length > 0
               ? initialData.products.map((p) => ({
-                  id: p.id || crypto.randomUUID(),
+                  id: p.id || generateUUID(),
                   productType: (p.productType as ProductType) || "Camera",
                   otherProductType: p.otherProductType || "",
                   brandName: p.brandName || "",
@@ -106,7 +107,7 @@ export function AssetFormDialog({
                 }))
               : [
                   {
-                    id: crypto.randomUUID(),
+                    id: generateUUID(),
                     productType: "Camera",
                     otherProductType: "",
                     brandName: "",
@@ -127,7 +128,7 @@ export function AssetFormDialog({
           status: "Received",
           products: [
             {
-              id: crypto.randomUUID(),
+              id: generateUUID(),
               productType: "Camera",
               otherProductType: "",
               brandName: "",
@@ -146,7 +147,7 @@ export function AssetFormDialog({
 
   const handleAddProduct = () => {
     append({
-      id: crypto.randomUUID(),
+      id: generateUUID(),
       productType: "Camera",
       otherProductType: "",
       brandName: "",
