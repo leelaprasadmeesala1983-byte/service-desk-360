@@ -15,9 +15,10 @@ import {
 import { setOpeningBalance as setOpeningBalanceQuery } from "@/db/queries/quick-cash-settings";
 import { cashTransaction } from "@/db/schema/cash-transaction";
 import { dailyCashRegister } from "@/db/schema/daily-cash-register";
+import { withDbRetry } from "@/lib/db-resilience";
 import { formatLocalDate, getLocalDateBoundaries } from "@/lib/format";
 import { diffRecord, notifyTechnicianOfEdit } from "@/lib/notifications";
-import { requireAdmin, requireUser } from "@/lib/session";
+import { getCurrentUser, requireAdmin, requireUser } from "@/lib/session";
 import { numericField } from "@/lib/validations/common";
 
 import { type ActionResult, actionError, actionOk } from "./result";
@@ -504,32 +505,67 @@ async function deleteCashTransaction(id: string): Promise<ActionResult> {
   }
 }
 
+const MAX_OPENING_BALANCE = 9999999999.99;
+
+function isValidIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const utc = new Date(Date.UTC(year, month - 1, day));
+  return (
+    utc.getUTCFullYear() === year &&
+    utc.getUTCMonth() === month - 1 &&
+    utc.getUTCDate() === day
+  );
+}
+
+const openingBalanceSchema = z.object({
+  amount: numericField
+    .refine((v) => v !== null && Number(v) >= 0, {
+      message: "Amount must be a non-negative number",
+    })
+    .refine((v) => v === null || Number(v) <= MAX_OPENING_BALANCE, {
+      message: "Amount exceeds maximum allowed balance",
+    }),
+  date: z
+    .string({ invalid_type_error: "Invalid date format. Expected YYYY-MM-DD" })
+    .trim()
+    .refine(isValidIsoDate, {
+      message: "Invalid date format. Expected YYYY-MM-DD",
+    })
+    .optional(),
+});
+
 /**
  * Set opening balance for a specific day or default (admin only).
  */
-async function setOpeningBalance(input: {
-  amount: string;
-  date?: string;
-}): Promise<ActionResult> {
-  try {
-    const current = await requireUser();
-    if (current.role !== "ADMIN") return actionError("Admins only.");
+async function setOpeningBalance(input: unknown): Promise<ActionResult> {
+  let userId: string | undefined;
+  let targetDate: string | undefined;
 
-    const parsed = z
-      .object({
-        amount: numericField.refine((v) => v !== null && Number(v) >= 0, {
-          message: "Amount must be a non-negative number",
-        }),
-        date: z.string().optional(),
-      })
-      .safeParse(input);
+  try {
+    const current = await getCurrentUser();
+    if (!current) {
+      return actionError("Unauthorized. Please sign in again.");
+    }
+    if (current.role !== "ADMIN") {
+      return actionError("Admins only.");
+    }
+    userId = current.id;
+
+    const parsed = openingBalanceSchema.safeParse(input);
 
     if (!parsed.success) {
-      return actionError("Invalid amount", parsed.error.flatten().fieldErrors);
+      const fieldErrors = parsed.error.flatten().fieldErrors;
+      const hasFieldErrors = Object.keys(fieldErrors).length > 0;
+      const message =
+        fieldErrors.amount?.[0] ||
+        fieldErrors.date?.[0] ||
+        "Invalid opening balance input.";
+      return actionError(message, hasFieldErrors ? fieldErrors : undefined);
     }
 
     const todayStr = formatLocalDate(new Date());
-    const targetDate = parsed.data.date || todayStr;
+    targetDate = parsed.data.date || todayStr;
 
     if (targetDate < todayStr) {
       return actionError(
@@ -538,35 +574,42 @@ async function setOpeningBalance(input: {
     }
 
     const register = await getDailyRegister(targetDate, current.id);
-    const amountStr = parsed.data.amount || "0";
+    if (register.status === "CLOSED") {
+      return actionError(
+        `Cannot modify the opening balance of a past closed cash register (${targetDate}).`,
+      );
+    }
 
-    await db
-      .insert(dailyCashRegister)
-      .values({
-        userId: current.id,
-        date: targetDate,
-        openingBalance: amountStr,
-        totalCashIn: register.totalCashIn,
-        totalCashOut: register.totalCashOut,
-        closingBalance: (
-          Number(amountStr) +
-          Number(register.totalCashIn) -
-          Number(register.totalCashOut)
-        ).toFixed(2),
-        status: "OPEN",
-      })
-      .onConflictDoUpdate({
-        target: [dailyCashRegister.userId, dailyCashRegister.date],
-        set: {
-          openingBalance: amountStr,
-          closingBalance: (
-            Number(amountStr) +
-            Number(register.totalCashIn) -
-            Number(register.totalCashOut)
-          ).toFixed(2),
-          updatedAt: new Date(),
-        },
-      });
+    const amountStr = Number(parsed.data.amount).toFixed(2);
+    const closingStr = (
+      Number(amountStr) +
+      Number(register.totalCashIn) -
+      Number(register.totalCashOut)
+    ).toFixed(2);
+
+    await withDbRetry(
+      () =>
+        db
+          .insert(dailyCashRegister)
+          .values({
+            userId: current.id,
+            date: targetDate!,
+            openingBalance: amountStr,
+            totalCashIn: register.totalCashIn,
+            totalCashOut: register.totalCashOut,
+            closingBalance: closingStr,
+            status: "OPEN",
+          })
+          .onConflictDoUpdate({
+            target: [dailyCashRegister.userId, dailyCashRegister.date],
+            set: {
+              openingBalance: amountStr,
+              closingBalance: closingStr,
+              updatedAt: new Date(),
+            },
+          }),
+      { retries: 2, delayMs: 150, operationName: "setOpeningBalance" },
+    );
 
     await setOpeningBalanceQuery(amountStr, current.id);
     await recalculateDailyCashRegister(targetDate, current.id);
@@ -575,7 +618,24 @@ async function setOpeningBalance(input: {
     revalidatePath("/");
     return actionOk();
   } catch (error) {
-    console.error("setOpeningBalance error:", error);
+    const err = error as {
+      name?: string;
+      message?: string;
+      code?: string;
+      constraint?: string;
+      detail?: string;
+      table?: string;
+    };
+    console.error("setOpeningBalance error:", {
+      userId,
+      targetDate,
+      name: err?.name,
+      message: err?.message,
+      code: err?.code,
+      constraint: err?.constraint,
+      table: err?.table,
+      detail: err?.detail,
+    });
     return actionError("Failed to set opening balance. Please try again.");
   }
 }

@@ -14,7 +14,9 @@ function actionError(
   error: string,
   fieldErrors?: FieldErrors,
 ): ActionResult<never> {
-  return { ok: false, error, fieldErrors };
+  return fieldErrors !== undefined
+    ? { ok: false, error, fieldErrors }
+    : { ok: false, error };
 }
 
 export type { ActionResult, FieldErrors };

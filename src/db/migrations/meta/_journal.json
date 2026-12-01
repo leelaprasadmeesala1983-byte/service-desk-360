@@ -92,6 +92,13 @@
       "when": 1795368348646,
       "tag": "0012_asset_seq_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796128814080,
+      "tag": "0013_fix_daily_cash_register_pk",
+      "breakpoints": true
     }
   ]
 }

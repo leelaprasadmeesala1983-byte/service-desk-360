@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,26 +33,51 @@ export function OpeningBalanceModal({
   const [amount, setAmount] = useState(currentBalance);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (isOpen) {
+      setAmount(currentBalance);
+      setError(null);
+    }
+  }, [isOpen, currentBalance]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    if (amount === "" || Number(amount) < 0) {
+    const trimmed = amount.trim();
+    const numericAmount = Number(trimmed);
+    if (
+      trimmed === "" ||
+      Number.isNaN(numericAmount) ||
+      !Number.isFinite(numericAmount) ||
+      numericAmount < 0
+    ) {
       setError("Please enter a valid non-negative amount");
+      return;
+    }
+
+    if (numericAmount > 9999999999.99) {
+      setError("Amount exceeds maximum allowed balance");
       return;
     }
 
     startTransition(async () => {
       const result = await setOpeningBalance({
-        amount,
-        date: targetDate,
+        amount: trimmed,
+        ...(targetDate ? { date: targetDate } : {}),
       });
       if (result.ok) {
         toast.success("Opening balance updated successfully");
         onOpenChange(false);
         router.refresh();
       } else {
-        setError(result.error || "Failed to set opening balance");
+        const message =
+          result.fieldErrors?.amount?.[0] ||
+          result.fieldErrors?.date?.[0] ||
+          result.error ||
+          "Failed to set opening balance";
+        setError(message);
+        toast.error(message);
       }
     });
   };
